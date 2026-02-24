@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Parking Navigation - A* Search</title>
+<style>
+    body {
+        font-family: Arial;
+        text-align: center;
+    }
+    #grid {
+        display: grid;
+        grid-template-columns: repeat(10, 40px);
+        gap: 2px;
+        justify-content: center;
+        margin-top: 20px;
+    }
+    .cell {
+        width: 40px;
+        height: 40px;
+        background-color: #eee;
+        border: 1px solid #ccc;
+    }
+    .start { background-color: green; }
+    .goal { background-color: blue; }
+    .obstacle { background-color: red; }
+    .path { background-color: yellow; }
+</style>
+</head>
+<body>
+
+<h2>Smart Parking Slot Navigation (A* Search)</h2>
+<button onclick="findPath()">Find Optimal Path</button>
+
+<div id="grid"></div>
+
+<script>
+const rows = 10;
+const cols = 10;
+let grid = [];
+let start = {x:0, y:0};
+let goal = {x:9, y:9};
+
+function createGrid() {
+    const gridDiv = document.getElementById("grid");
+    for (let i = 0; i < rows; i++) {
+        grid[i] = [];
+        for (let j = 0; j < cols; j++) {
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+            cell.id = i + "-" + j;
+            grid[i][j] = {
+                x:i,
+                y:j,
+                f:0,
+                g:0,
+                h:0,
+                parent:null,
+                obstacle: Math.random() < 0.2
+            };
+
+            if(i==start.x && j==start.y){
+                cell.classList.add("start");
+                grid[i][j].obstacle = false;
+            }
+            else if(i==goal.x && j==goal.y){
+                cell.classList.add("goal");
+                grid[i][j].obstacle = false;
+            }
+            else if(grid[i][j].obstacle){
+                cell.classList.add("obstacle");
+            }
+
+            gridDiv.appendChild(cell);
+        }
+    }
+}
+
+function heuristic(a,b){
+    return Math.abs(a.x-b.x) + Math.abs(a.y-b.y);
+}
+
+function findPath(){
+    let openSet = [];
+    let closedSet = [];
+    openSet.push(grid[start.x][start.y]);
+
+    while(openSet.length > 0){
+        let lowestIndex = 0;
+        for(let i=0;i<openSet.length;i++){
+            if(openSet[i].f < openSet[lowestIndex].f){
+                lowestIndex = i;
+            }
+        }
+
+        let current = openSet[lowestIndex];
+
+        if(current.x == goal.x && current.y == goal.y){
+            let temp = current;
+            while(temp.parent){
+                document.getElementById(temp.x+"-"+temp.y).classList.add("path");
+                temp = temp.parent;
+            }
+            return;
+        }
+
+        openSet.splice(lowestIndex,1);
+        closedSet.push(current);
+
+        let neighbors = [
+            {x:current.x+1, y:current.y},
+            {x:current.x-1, y:current.y},
+            {x:current.x, y:current.y+1},
+            {x:current.x, y:current.y-1}
+        ];
+
+        for(let n of neighbors){
+            if(n.x>=0 && n.y>=0 && n.x<rows && n.y<cols){
+                let neighbor = grid[n.x][n.y];
+
+                if(neighbor.obstacle || closedSet.includes(neighbor)){
+                    continue;
+                }
+
+                let tempG = current.g + 1;
+
+                if(!openSet.includes(neighbor)){
+                    openSet.push(neighbor);
+                }
+                else if(tempG >= neighbor.g){
+                    continue;
+                }
+
+                neighbor.g = tempG;
+                neighbor.h = heuristic(neighbor, grid[goal.x][goal.y]);
+                neighbor.f = neighbor.g + neighbor.h;
+                neighbor.parent = current;
+            }
+        }
+    }
+
+    alert("No Path Found!");
+}
+
+createGrid();
+</script>
+
+</body>
+</html>
